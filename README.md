@@ -19,7 +19,7 @@
 
 <p align="center">
   <a href="#about">About</a> &bull;
-  <a href="#key-features">Key Features</a> &bull;
+  <a href="#key-features">Key Features</a> &bull; 
   <a href="#project-structure">Project Structure</a> &bull;
   <a href="#quickstart">Quickstart</a> &bull;
   <a href="#ai-flows">AI Flows</a> &bull;
