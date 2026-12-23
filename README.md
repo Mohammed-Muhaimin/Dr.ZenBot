@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/GOOGLE_GEMINI-3.8_FLASH-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Google Gemini 3.8 Flash" />
   <img src="https://img.shields.io/badge/GENKIT-1.8-4DB6AC?style=for-the-badge" alt="Genkit 1.8" />
   <img src="https://img.shields.io/badge/LICENSE-MIT-6E56CF?style=for-the-badge" alt="MIT License" />
-</p>
+</p> 
 
 <p align="center">
   <a href="#about">About</a> &bull;
