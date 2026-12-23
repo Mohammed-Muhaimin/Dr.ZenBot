@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
   AlertCircle,
@@ -19,6 +19,8 @@ import { PastAnalysesDisplay } from '@/components/PastAnalysesDisplay';
 import { LoadingSkeleton } from '@/components/LoadingSkeleton';
 import { Disclaimer } from '@/components/Disclaimer';
 import { SettingsMenu } from '@/components/SettingsMenu';
+import { ApiKeyCard } from '@/components/ApiKeyCard';
+import { getSavedApiKey } from '@/lib/api-key';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -58,6 +60,13 @@ export default function AssistantPage() {
   const [isLoadingDoctors, setIsLoadingDoctors] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [historyRefresh, setHistoryRefresh] = useState(0);
+  const [apiKey, setApiKey] = useState<string>('');
+  const [keyLoaded, setKeyLoaded] = useState(false);
+
+  useEffect(() => {
+    setApiKey(getSavedApiKey());
+    setKeyLoaded(true);
+  }, []);
 
   const resetFlow = () => {
     setStepIndex(0);
@@ -134,7 +143,7 @@ export default function AssistantPage() {
     setDoctorRecommendations(null);
 
     try {
-      const result = await handleAnalyzeSymptoms(data);
+      const result = await handleAnalyzeSymptoms(data, undefined, apiKey || undefined);
       if ('error' in result) {
         setError(result.error);
         toast({ title: 'Analysis failed', description: result.error, variant: 'destructive' });
@@ -170,12 +179,15 @@ export default function AssistantPage() {
     setIsLoadingDiagnosis(true);
     setError(null);
     try {
-      const result = await handleSuggestDiagnosis({
-        symptoms: symptomInput.symptoms,
-        medicalHistory: symptomInput.medicalHistory,
-        severity: symptomInput.severity,
-        duration: symptomInput.duration,
-      });
+      const result = await handleSuggestDiagnosis(
+        {
+          symptoms: symptomInput.symptoms,
+          medicalHistory: symptomInput.medicalHistory,
+          severity: symptomInput.severity,
+          duration: symptomInput.duration,
+        },
+        apiKey || undefined
+      );
       if ('error' in result) {
         setError(result.error);
         toast({ title: 'Diagnosis failed', description: result.error, variant: 'destructive' });
@@ -208,7 +220,7 @@ export default function AssistantPage() {
     setIsLoadingLifestyle(true);
     setError(null);
     try {
-      const result = await handleGetLifestyleAdjustments({ diagnosis });
+      const result = await handleGetLifestyleAdjustments({ diagnosis }, apiKey || undefined);
       if ('error' in result) {
         setError(result.error);
         toast({ title: 'Plan failed', description: result.error, variant: 'destructive' });
@@ -291,7 +303,7 @@ export default function AssistantPage() {
                 Progress
               </button>
             </nav>
-            <SettingsMenu onHistoryCleared={handleHistoryCleared} />
+            <SettingsMenu onHistoryCleared={handleHistoryCleared} onApiKeyChange={setApiKey} />
           </div>
         </div>
       </header>
@@ -346,8 +358,16 @@ export default function AssistantPage() {
               </div>
             )}
 
+            {keyLoaded && !apiKey && stepIndex === 0 && (
+              <ApiKeyCard onKeySaved={setApiKey} />
+            )}
+
             {stepIndex === 0 && !isLoadingSymptomAnalysis && (
-              <SymptomAnalyzerForm onSubmit={onSymptomSubmit} isLoading={isLoadingSymptomAnalysis} />
+              <SymptomAnalyzerForm
+                onSubmit={onSymptomSubmit}
+                isLoading={isLoadingSymptomAnalysis}
+                apiKey={apiKey || undefined}
+              />
             )}
 
             {isLoadingSymptomAnalysis && <LoadingSkeleton label="Analyzing symptoms..." />}

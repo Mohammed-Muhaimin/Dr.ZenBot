@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/TAILWIND-3.4-38B2AC?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
 </p>
 <p align="center">
-  <img src="https://img.shields.io/badge/GOOGLE_GEMINI-2.5_FLASH-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Google Gemini 2.5 Flash" />
+  <img src="https://img.shields.io/badge/GOOGLE_GEMINI-3.8_FLASH-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Google Gemini 3.8 Flash" />
   <img src="https://img.shields.io/badge/GENKIT-1.8-4DB6AC?style=for-the-badge" alt="Genkit 1.8" />
   <img src="https://img.shields.io/badge/LICENSE-MIT-6E56CF?style=for-the-badge" alt="MIT License" />
 </p>
@@ -31,9 +31,9 @@
 
 ## About
 
-**Dr.ZenBot** is a mobile-first health companion built with **Next.js 15**, **Genkit**, and **Google Gemini 2.5 Flash**. Describe symptoms, optionally set duration and severity, or upload an image or PDF medical report. Dr.ZenBot classifies urgency, highlights potential causes, suggests ranked possibilities with confidence scores, builds categorized lifestyle plans, and links to local specialists.
+**Dr.ZenBot** is a mobile-first health companion built with **Next.js 15**, **Genkit**, and **Google Gemini 3.8 Flash**. Describe symptoms, optionally set duration and severity, or upload an image or PDF medical report. Dr.ZenBot classifies urgency, highlights potential causes, suggests ranked possibilities with confidence scores, builds categorized lifestyle plans, and links to local specialists.
 
-Completed checks are saved locally on the user's device via `localStorage`, so anyone can explore the full workflow and view progress charts immediately with no login barrier.
+Users can paste their own free Gemini API key directly in the app (stored only in `localStorage`) so the hosted app works without sharing a server key. Completed checks are also saved locally on the device, allowing immediate progress tracking with no login barrier.
 
 > **Disclaimer:** Dr.ZenBot is for informational purposes only and does not substitute professional medical advice, diagnosis, or treatment.
 
@@ -198,7 +198,7 @@ All flows run server-side through Next.js Server Actions in `src/lib/actions.ts`
 
 ## Customization
 
-- **AI Model:** Change the default model in `src/ai/genkit.ts` (currently `googleai/gemini-2.5-flash`).
+- **AI Model:** Change the default model in `src/ai/genkit.ts` (currently `googleai/gemini-3.8-flash`).
 - **Doctor Directory:** Update or replace `mockDoctors` in `src/services/doctor-service.ts` with your own city dataset or a Places API integration.
 - **Theme Colors:** Adjust the HSL variables inside `src/app/globals.css` for both light and dark modes.
 - **Cloud Sync (Optional):** Add the `NEXT_PUBLIC_FIREBASE_*` keys listed in `.env.example` if you want to enable Firestore persistence via `src/services/user-service.ts`.
@@ -208,7 +208,7 @@ All flows run server-side through Next.js Server Actions in `src/lib/actions.ts`
 ## Tech Stack
 
 - **Framework:** Next.js 15 (App Router), React 18, TypeScript 5
-- **AI Orchestration:** Genkit 1.8, `@genkit-ai/googleai`, Google Gemini 2.5 Flash
+- **AI Orchestration:** Genkit 1.9, `@genkit-ai/googleai`, Google Gemini 3.8 Flash
 - **Validation:** Zod, React Hook Form
 - **Styling:** Tailwind CSS 3.4, Radix UI, Lucide Icons, Product Sans
 - **Charts:** Recharts

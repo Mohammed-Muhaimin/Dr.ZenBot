@@ -59,12 +59,14 @@ interface SymptomAnalyzerFormProps {
   onSubmit: (data: SymptomAnalyzerInput) => Promise<void>;
   isLoading: boolean;
   initialMedicalHistory?: string;
+  apiKey?: string;
 }
 
 export function SymptomAnalyzerForm({
   onSubmit,
   isLoading,
   initialMedicalHistory,
+  apiKey,
 }: SymptomAnalyzerFormProps) {
   const form = useForm<SymptomFormValues>({
     resolver: zodResolver(formSchema),
@@ -165,7 +167,7 @@ export function SymptomAnalyzerForm({
         reader.readAsDataURL(selectedFile);
       });
 
-      const result = await handleAnalyzeMedicalReportImage({ reportImageUri: base64data });
+      const result = await handleAnalyzeMedicalReportImage({ reportImageUri: base64data }, apiKey);
 
       if ('error' in result) {
         toast({ title: 'Report scan failed', description: result.error, variant: 'destructive' });

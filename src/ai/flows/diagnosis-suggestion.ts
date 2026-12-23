@@ -2,19 +2,18 @@
  * @fileOverview Suggests ranked possible diagnoses with confidence scores and concise reasoning.
  */
 
-import { ai } from '@/ai/genkit';
+import { GEMINI_MODEL, getAi, resolveApiKey } from '@/ai/genkit';
 import type { SuggestDiagnosisInput, SuggestDiagnosisOutput } from '@/ai/types/diagnosis-suggestion.types';
-import { SuggestDiagnosisInputSchema, SuggestDiagnosisOutputSchema } from '@/ai/types/diagnosis-suggestion.types';
+import { SuggestDiagnosisOutputSchema } from '@/ai/types/diagnosis-suggestion.types';
 
-export async function suggestDiagnosis(input: SuggestDiagnosisInput): Promise<SuggestDiagnosisOutput> {
-  return suggestDiagnosisFlow(input);
-}
+export async function suggestDiagnosis(
+  input: SuggestDiagnosisInput,
+  apiKey?: string
+): Promise<SuggestDiagnosisOutput> {
+  const resolvedKey = resolveApiKey(apiKey);
+  const client = getAi(resolvedKey);
 
-const prompt = ai.definePrompt({
-  name: 'suggestDiagnosisPrompt',
-  input: { schema: SuggestDiagnosisInputSchema },
-  output: { schema: SuggestDiagnosisOutputSchema },
-  prompt: `You are a careful medical information assistant providing educational possibilities, not a formal diagnosis.
+  const prompt = `You are a careful medical information assistant providing educational possibilities, not a formal diagnosis.
 Do not use emojis or em dashes. Keep explanations brief and clear for mobile reading.
 
 Return 3 to 5 possible diagnoses ranked from highest to lowest relative confidence (0 to 1).
@@ -25,24 +24,20 @@ For each item provide:
 
 Also include a short reasoning summary paragraph.
 
-Symptoms: {{{symptoms}}}
-Duration: {{{duration}}}
-Severity (1-10): {{{severity}}}
-Medical History: {{{medicalHistory}}}
-`,
-});
+Symptoms: ${input.symptoms}
+Duration: ${input.duration || 'Not specified'}
+Severity (1-10): ${input.severity ?? 'Not specified'}
+Medical History: ${input.medicalHistory || 'None provided'}`;
 
-const suggestDiagnosisFlow = ai.defineFlow(
-  {
-    name: 'suggestDiagnosisFlow',
-    inputSchema: SuggestDiagnosisInputSchema,
-    outputSchema: SuggestDiagnosisOutputSchema,
-  },
-  async (input: SuggestDiagnosisInput): Promise<SuggestDiagnosisOutput> => {
-    const { output } = await prompt(input);
-    if (!output) {
-      throw new Error('The AI did not return valid diagnosis suggestions.');
-    }
-    return output;
+  const { output } = await client.generate({
+    model: GEMINI_MODEL,
+    prompt,
+    output: { schema: SuggestDiagnosisOutputSchema },
+    config: { apiKey: resolvedKey },
+  });
+
+  if (!output) {
+    throw new Error('The AI did not return valid diagnosis suggestions.');
   }
-);
+  return output;
+}
