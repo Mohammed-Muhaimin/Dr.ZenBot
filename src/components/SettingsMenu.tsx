@@ -1,25 +1,23 @@
-"use client"
+'use client';
 
-import { useState, useEffect } from "react"
-import { useTheme } from "next-themes"
-import { Button } from "@/components/ui/button"
+import { useEffect, useState } from 'react';
+import { useTheme } from 'next-themes';
+import { Monitor, Moon, Settings, Sun, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  DropdownMenuSub,
-  DropdownMenuSubTrigger,
   DropdownMenuPortal,
-  DropdownMenuSubContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
-} from "@/components/ui/dropdown-menu"
-import { Switch } from "@/components/ui/switch"
-import { Label } from "@/components/ui/label"
-import { Settings, Sun, Moon, Trash2, Monitor } from "lucide-react"
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,52 +27,36 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import { useAuth } from "@/contexts/AuthContext"
-import { useToast } from "@/hooks/use-toast"
-import { handleDeleteUserSymptomHistory } from "@/lib/actions"
+} from '@/components/ui/alert-dialog';
+import { clearLocalHistory } from '@/lib/local-history';
+import { useToast } from '@/hooks/use-toast';
 
 interface SettingsMenuProps {
   onHistoryCleared?: () => void;
 }
 
 export function SettingsMenu({ onHistoryCleared }: SettingsMenuProps) {
-  const { currentUser } = useAuth()
-  const { toast } = useToast()
-  const { theme, setTheme, systemTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
-  const [isDialogOpen, setIsDialogOpen] = useState(false)
-  const [isDeleting, setIsDeleting] = useState(false)
+  const { toast } = useToast();
+  const { theme, setTheme, systemTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-  useEffect(() => setMounted(true), [])
+  useEffect(() => setMounted(true), []);
 
-  const currentTheme = theme === "system" ? systemTheme : theme;
+  const currentTheme = theme === 'system' ? systemTheme : theme;
+  const themeLabel = theme ? `${theme.charAt(0).toUpperCase()}${theme.slice(1)}` : 'System';
 
-  const handleEraseHistory = async () => {
-    if (!currentUser) {
-      toast({ title: "Error", description: "You must be logged in to delete history.", variant: "destructive" })
-      return
-    }
-    setIsDeleting(true)
-    const result = await handleDeleteUserSymptomHistory(currentUser.uid)
-    setIsDeleting(false)
-    setIsDialogOpen(false)
-
-    if (result.success) {
-      toast({ title: "Success", description: "Your analysis history has been cleared." })
-      if (onHistoryCleared) {
-        onHistoryCleared();
-      }
-    } else {
-      toast({ title: "Error", description: result.error || "Failed to clear history.", variant: "destructive" })
-    }
-  }
+  const handleClearHistory = () => {
+    clearLocalHistory();
+    setIsDialogOpen(false);
+    toast({ title: 'History cleared', description: 'Local symptom checks have been removed.' });
+    onHistoryCleared?.();
+  };
 
   if (!mounted) {
-    // Render a placeholder or null until mounted to avoid hydration mismatch
     return (
-      <Button variant="ghost" size="icon" disabled>
-        <Settings className="h-5 w-5" />
+      <Button variant="ghost" size="icon" disabled className="h-9 w-9">
+        <Settings className="h-4 w-4" />
       </Button>
     );
   }
@@ -83,16 +65,20 @@ export function SettingsMenu({ onHistoryCleared }: SettingsMenuProps) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label="Open settings menu">
-            <Settings className="h-5 w-5" />
+          <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Open settings">
+            <Settings className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56">
-          <DropdownMenuLabel>Appearance</DropdownMenuLabel>
+        <DropdownMenuContent align="end" className="w-52">
+          <DropdownMenuLabel className="text-xs">Appearance</DropdownMenuLabel>
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
-              {currentTheme === "dark" ? <Moon className="mr-2 h-4 w-4" /> : <Sun className="mr-2 h-4 w-4" />}
-              <span>Theme: {theme?.charAt(0).toUpperCase() + theme!.slice(1)}</span>
+              {currentTheme === 'dark' ? (
+                <Moon className="mr-2 h-4 w-4" />
+              ) : (
+                <Sun className="mr-2 h-4 w-4" />
+              )}
+              <span>Theme: {themeLabel}</span>
             </DropdownMenuSubTrigger>
             <DropdownMenuPortal>
               <DropdownMenuSubContent>
@@ -111,39 +97,36 @@ export function SettingsMenu({ onHistoryCleared }: SettingsMenuProps) {
             </DropdownMenuPortal>
           </DropdownMenuSub>
 
-          {currentUser && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuLabel>Data Management</DropdownMenuLabel>
-              <DropdownMenuItem onSelect={() => setIsDialogOpen(true)} className="text-destructive focus:text-destructive focus:bg-destructive/10">
-                <Trash2 className="mr-2 h-4 w-4" />
-                Clear My History
-              </DropdownMenuItem>
-            </>
-          )}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            onSelect={() => setIsDialogOpen(true)}
+            className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+          >
+            <Trash2 className="mr-2 h-4 w-4" />
+            Clear local history
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
       <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Confirm History Deletion</AlertDialogTitle>
+            <AlertDialogTitle>Clear local history?</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete all your past symptom analyses? This action cannot be undone.
+              This removes all saved symptom checks from this device.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleEraseHistory}
-              disabled={isDeleting}
+              onClick={handleClearHistory}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {isDeleting ? "Deleting..." : "Delete History"}
+              Clear
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
     </>
-  )
+  );
 }

@@ -1,113 +1,133 @@
-
 'use client';
 
 import type { SuggestDiagnosisOutput } from '@/ai/types/diagnosis-suggestion.types';
 import type { LifestyleAdjustmentsOutput } from '@/ai/types/lifestyle-adjustments.types';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Activity, Apple, Sparkles, ThumbsUp, Info } from 'lucide-react';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Activity, AlertCircle } from 'lucide-react';
 
 interface LifestyleAdjustmentsDisplayProps {
   diagnosisSuggestion: SuggestDiagnosisOutput;
   lifestyleAdjustments: LifestyleAdjustmentsOutput | null;
+  selectedDiagnosis: string | null;
+  onSelectDiagnosis: (diagnosis: string) => void;
   onGetLifestyleAdjustments: (diagnosis: string) => Promise<void>;
-  isLoadingDiagnosis: boolean;
   isLoadingLifestyle: boolean;
 }
 
 export function LifestyleAdjustmentsDisplay({
   diagnosisSuggestion,
   lifestyleAdjustments,
+  selectedDiagnosis,
+  onSelectDiagnosis,
   onGetLifestyleAdjustments,
-  isLoadingDiagnosis,
   isLoadingLifestyle,
 }: LifestyleAdjustmentsDisplayProps) {
-  const primaryDiagnosis = diagnosisSuggestion.possibleDiagnoses[0] || "General Wellness";
+  const activeDiagnosis =
+    selectedDiagnosis || diagnosisSuggestion.diagnoses[0]?.name || 'General wellness';
 
   return (
-    <Card className="w-full shadow-lg">
-      <CardHeader>
-        <CardTitle className="text-xl font-semibold flex items-center">
-          <Sparkles className="mr-2 h-6 w-6 text-primary" /> AI-Powered Insights
-        </CardTitle>
-        <CardDescription>
-          Here are potential diagnoses based on the symptom analysis. These are suggestions, not medical facts.
-        </CardDescription>
+    <Card className="w-full border shadow-sm">
+      <CardHeader className="pb-4">
+        <CardTitle className="text-lg font-semibold">Possible diagnoses</CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
-        <div>
-          <h3 className="font-semibold text-lg mb-2">Possible Diagnoses:</h3>
-          {isLoadingDiagnosis ? (
-            <p className="text-muted-foreground">Loading diagnosis suggestions...</p>
-          ) : diagnosisSuggestion.possibleDiagnoses && diagnosisSuggestion.possibleDiagnoses.length > 0 ? (
-            <ScrollArea className="h-48 rounded-md border p-3 bg-accent/50">
-              <ul className="space-y-2">
-                {diagnosisSuggestion.possibleDiagnoses.map((diag, index) => (
-                  <li key={index} className="p-2 rounded-md bg-background shadow-sm">
-                    <div className="flex justify-between items-center">
-                      <span className="font-medium">{diag}</span>
-                      <Badge variant="secondary" className="text-xs">
-                        Confidence: {(diagnosisSuggestion.confidenceLevels[index] * 100).toFixed(0)}%
-                      </Badge>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </ScrollArea>
+        <div className="space-y-2.5">
+          {diagnosisSuggestion.diagnoses.length > 0 ? (
+            diagnosisSuggestion.diagnoses.map((item) => {
+              const pct = Math.max(0, Math.min(100, Math.round((item.confidence || 0) * 100)));
+              const isSelected = activeDiagnosis === item.name;
+              return (
+                <button
+                  key={item.name}
+                  type="button"
+                  onClick={() => onSelectDiagnosis(item.name)}
+                  className={`w-full rounded-lg border p-3.5 text-left transition-colors ${
+                    isSelected
+                      ? 'border-primary bg-accent/50'
+                      : 'border-border bg-background hover:bg-muted/40'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-sm font-semibold text-foreground">{item.name}</span>
+                    <span className="text-xs font-semibold tabular-nums text-primary">{pct}%</span>
+                  </div>
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full rounded-full bg-primary transition-all duration-300"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                    {item.explanation}
+                  </p>
+                </button>
+              );
+            })
           ) : (
-            <p className="text-muted-foreground">No specific diagnoses suggested.</p>
+            <p className="text-sm text-muted-foreground">No specific diagnoses suggested.</p>
           )}
         </div>
 
-        {diagnosisSuggestion.reasoning && !isLoadingDiagnosis && (
-           <div>
-            <h3 className="font-semibold text-lg mb-2 flex items-center">
-              <Info className="mr-2 h-5 w-5 text-blue-500" />
-              Reasoning:
-            </h3>
-             <ScrollArea className="h-32 rounded-md border p-3 bg-accent/50">
-                <p className="text-sm whitespace-pre-wrap">{diagnosisSuggestion.reasoning}</p>
-             </ScrollArea>
+        {diagnosisSuggestion.reasoning && (
+          <div className="space-y-1.5 border-t pt-4">
+            <h3 className="text-sm font-semibold text-foreground">Reasoning</h3>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {diagnosisSuggestion.reasoning}
+            </p>
           </div>
         )}
 
         {lifestyleAdjustments && !isLoadingLifestyle && (
-          <div className="mt-6 pt-4 border-t">
-            <h3 className="font-semibold text-lg mb-2 flex items-center">
-              <Apple className="mr-2 h-5 w-5 text-green-500" /> Personalized Lifestyle Adjustments:
-            </h3>
-             <ScrollArea className="h-48 rounded-md border p-3 bg-secondary/30">
-              {lifestyleAdjustments.adjustments.length > 0 ? (
-                <ul className="list-disc pl-5 space-y-1 text-sm">
-                  {lifestyleAdjustments.adjustments.map((adj, index) => (
-                    <li key={index} className="flex items-start py-1">
-                      <ThumbsUp className="h-4 w-4 mr-2 mt-0.5 text-primary shrink-0" />
-                      <span>{adj}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-muted-foreground">No specific lifestyle adjustments available for this suggestion.</p>
-              )}
-            </ScrollArea>
+          <div className="space-y-4 border-t pt-5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-foreground">
+                Lifestyle plan for {activeDiagnosis}
+              </h3>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {lifestyleAdjustments.categories.map((group) => (
+                <div key={group.category} className="rounded-lg border bg-background p-3.5">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                    {group.category}
+                  </p>
+                  <ul className="mt-2 list-disc space-y-1.5 pl-4 text-sm text-foreground">
+                    {group.items.map((item, idx) => (
+                      <li key={idx}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+            {lifestyleAdjustments.whenToSeeDoctor && (
+              <div className="flex items-start gap-2.5 rounded-md border bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
+                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                <p>{lifestyleAdjustments.whenToSeeDoctor}</p>
+              </div>
+            )}
           </div>
         )}
       </CardContent>
-      {!lifestyleAdjustments && !isLoadingDiagnosis && diagnosisSuggestion.possibleDiagnoses.length > 0 && (
-        <CardFooter>
+
+      {diagnosisSuggestion.diagnoses.length > 0 && (
+        <CardFooter className="pt-2">
           <Button
-            onClick={() => onGetLifestyleAdjustments(primaryDiagnosis)}
+            onClick={() => onGetLifestyleAdjustments(activeDiagnosis)}
             disabled={isLoadingLifestyle}
-            className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-primary-foreground"
+            variant={lifestyleAdjustments ? 'outline' : 'default'}
+            className={`h-11 w-full text-sm font-medium sm:w-auto sm:px-6 ${
+              lifestyleAdjustments
+                ? ''
+                : 'bg-primary text-primary-foreground hover:bg-primary/90'
+            }`}
           >
-            <Activity className="mr-2 h-5 w-5" />
-            {isLoadingLifestyle ? 'Fetching Adjustments...' : `Get Lifestyle Adjustments for "${primaryDiagnosis}"`}
+            <Activity className="mr-2 h-4 w-4" />
+            {isLoadingLifestyle
+              ? 'Generating plan...'
+              : `Lifestyle plan for ${activeDiagnosis}`}
           </Button>
         </CardFooter>
       )}
     </Card>
   );
 }
-

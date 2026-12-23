@@ -1,36 +1,54 @@
-
 'use client';
 
+import { useMemo, useState } from 'react';
 import type { RecommendDoctorsOutput } from '@/ai/types/recommend-doctors.types';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Users, MapPin, Phone, Stethoscope, Search } from 'lucide-react';
-import Image from 'next/image';
+import { MapPin, Navigation, Phone, RotateCcw } from 'lucide-react';
 
 interface DoctorRecommendationsDisplayProps {
   recommendations: RecommendDoctorsOutput;
   onSearchAnotherArea?: () => void;
 }
 
-export function DoctorRecommendationsDisplay({ recommendations, onSearchAnotherArea }: DoctorRecommendationsDisplayProps) {
+function getInitials(name: string): string {
+  const cleaned = name.replace(/^(Dr\.|Mysore City Clinic -)\s*/i, '').trim();
+  const parts = cleaned.split(/\s+/).filter(Boolean);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
+export function DoctorRecommendationsDisplay({
+  recommendations,
+  onSearchAnotherArea,
+}: DoctorRecommendationsDisplayProps) {
+  const [activeSpecialty, setActiveSpecialty] = useState<string>('All');
+
+  const specialties = useMemo(() => {
+    const unique = Array.from(new Set(recommendations.doctors.map((d) => d.specialty)));
+    return ['All', ...unique];
+  }, [recommendations.doctors]);
+
+  const filteredDoctors = useMemo(() => {
+    if (activeSpecialty === 'All') return recommendations.doctors;
+    return recommendations.doctors.filter((d) => d.specialty === activeSpecialty);
+  }, [recommendations.doctors, activeSpecialty]);
+
   if (!recommendations.doctors || recommendations.doctors.length === 0) {
     return (
-      <Card className="w-full shadow-lg mt-6">
-        <CardHeader>
-          <CardTitle className="text-xl font-semibold flex items-center">
-            <Users className="mr-2 h-6 w-6 text-primary" /> Doctor Recommendations
-          </CardTitle>
+      <Card className="w-full border shadow-sm">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-lg font-semibold">Nearby care</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-muted-foreground">No doctors found matching your current criteria for the specified area.</p>
+          <p className="text-sm text-muted-foreground">
+            No matching clinics found for that area. The sample directory currently covers Mysore.
+          </p>
         </CardContent>
         {onSearchAnotherArea && (
-          <CardFooter className="flex-col sm:flex-row items-start sm:items-center gap-2">
-            <p className="text-sm text-muted-foreground flex-grow">You can try searching in a different area or broadening your criteria.</p>
-            <Button onClick={onSearchAnotherArea} variant="outline">
-              <Search className="mr-2 h-4 w-4" /> Search Another Area
+          <CardFooter>
+            <Button onClick={onSearchAnotherArea} variant="outline" className="h-10">
+              <RotateCcw className="mr-2 h-4 w-4" /> Change area
             </Button>
           </CardFooter>
         )}
@@ -39,86 +57,82 @@ export function DoctorRecommendationsDisplay({ recommendations, onSearchAnotherA
   }
 
   return (
-    <Card className="w-full shadow-lg mt-6">
-      <CardHeader>
-        <CardTitle className="text-xl font-semibold flex items-center">
-          <Users className="mr-2 h-6 w-6 text-primary" /> Doctor Recommendations
-        </CardTitle>
-        <CardDescription>
-          Here are some doctors who might be able to help based on the suggested diagnoses. Please verify their suitability independently.
-        </CardDescription>
+    <Card className="w-full border shadow-sm">
+      <CardHeader className="pb-4">
+        <CardTitle className="text-lg font-semibold">Nearby care</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-6">
-        {recommendations.doctors.map((doctor) => (
-          <Card key={doctor.id} className="overflow-hidden">
-            <div className="md:flex">
-              {doctor.imageUrl && (
-                <div className="md:shrink-0">
-                  <Image
-                    src={doctor.imageUrl}
-                    alt={`Image of ${doctor.name}`}
-                    width={200}
-                    height={150}
-                    className="h-48 w-full object-cover md:h-full md:w-48"
-                    data-ai-hint="clinic building"
-                  />
-                </div>
-              )}
-              <div className="p-4 md:p-6 flex-grow">
-                <div className="flex items-center space-x-3 mb-2">
-                   <Avatar>
-                    {doctor.imageUrl ? <AvatarImage src={doctor.imageUrl} alt={doctor.name} /> : null }
-                    <AvatarFallback>{doctor.name.substring(0, 2).toUpperCase()}</AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <h3 className="text-lg font-semibold">{doctor.name}</h3>
-                    <p className="text-sm text-primary flex items-center">
-                      <Stethoscope className="mr-1 h-4 w-4" /> {doctor.specialty}
-                    </p>
+      <CardContent className="space-y-4">
+        {specialties.length > 2 && (
+          <div className="flex flex-wrap gap-2">
+            {specialties.map((specialty) => (
+              <button
+                key={specialty}
+                type="button"
+                onClick={() => setActiveSpecialty(specialty)}
+                className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  activeSpecialty === specialty
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-border bg-background text-foreground hover:bg-accent'
+                }`}
+              >
+                {specialty}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {filteredDoctors.map((doctor) => {
+            const telHref = `tel:${doctor.phone.replace(/\s+/g, '')}`;
+            const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+              `${doctor.name} ${doctor.address}`
+            )}`;
+
+            return (
+              <div key={doctor.id} className="flex flex-col rounded-lg border bg-background p-4">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent text-xs font-bold text-primary">
+                    {getInitials(doctor.name)}
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-semibold text-foreground leading-snug">
+                      {doctor.name}
+                    </h3>
+                    <p className="text-xs font-medium text-primary">{doctor.specialty}</p>
                   </div>
                 </div>
-                
-                <div className="text-sm text-muted-foreground space-y-1 mt-3">
-                  <p className="flex items-start">
-                    <MapPin className="mr-2 h-4 w-4 mt-0.5 shrink-0" /> {doctor.address} ({doctor.area})
-                  </p>
-                  <p className="flex items-center">
-                    <Phone className="mr-2 h-4 w-4 shrink-0" /> {doctor.phone}
+
+                <div className="mt-3 space-y-1.5 text-xs text-muted-foreground">
+                  <p className="flex items-start gap-1.5 leading-relaxed">
+                    <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    <span>{doctor.address}</span>
                   </p>
                 </div>
 
-                {doctor.conditionsTreated && doctor.conditionsTreated.length > 0 && (
-                  <div className="mt-3">
-                    <h4 className="text-xs font-medium text-muted-foreground mb-1">Typically Treats:</h4>
-                    <div className="flex flex-wrap gap-1">
-                      {doctor.conditionsTreated.slice(0, 3).map((condition, index) => (
-                        <Badge key={index} variant="secondary" className="text-xs">
-                          {condition}
-                        </Badge>
-                      ))}
-                      {doctor.conditionsTreated.length > 3 && (
-                         <Badge variant="outline" className="text-xs">
-                          + {doctor.conditionsTreated.length - 3} more
-                        </Badge>
-                      )}
-                    </div>
-                  </div>
-                )}
+                <div className="mt-4 flex items-center gap-2 pt-2 border-t">
+                  <Button asChild size="sm" variant="outline" className="h-9 flex-1 text-xs">
+                    <a href={telHref}>
+                      <Phone className="mr-1.5 h-3.5 w-3.5" /> Call
+                    </a>
+                  </Button>
+                  <Button asChild size="sm" variant="outline" className="h-9 flex-1 text-xs">
+                    <a href={mapsHref} target="_blank" rel="noopener noreferrer">
+                      <Navigation className="mr-1.5 h-3.5 w-3.5" /> Maps
+                    </a>
+                  </Button>
+                </div>
               </div>
-            </div>
-          </Card>
-        ))}
+            );
+          })}
+        </div>
       </CardContent>
-       <CardFooter className="flex-col sm:flex-row items-start sm:items-center gap-2">
-        <p className="text-xs text-muted-foreground flex-grow">
-          Please contact the clinics directly for appointments and to confirm if they treat your specific condition.
-        </p>
-        {onSearchAnotherArea && recommendations.doctors.length > 0 && (
-            <Button onClick={onSearchAnotherArea} variant="outline" size="sm">
-              <Search className="mr-2 h-4 w-4" /> Search Another Area
-            </Button>
-        )}
-      </CardFooter>
+      {onSearchAnotherArea && (
+        <CardFooter className="pt-2">
+          <Button onClick={onSearchAnotherArea} variant="outline" size="sm" className="h-9">
+            <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Change area
+          </Button>
+        </CardFooter>
+      )}
     </Card>
   );
 }

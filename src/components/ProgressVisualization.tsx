@@ -1,143 +1,122 @@
-
 'use client';
 
-// import { BarChart, LineChart, TrendingUp, Smile } from 'lucide-react';
-// import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-// import {
-//   ChartContainer,
-//   ChartTooltip,
-//   ChartTooltipContent,
-//   ChartLegend,
-//   ChartLegendContent,
-// } from '@/components/ui/chart';
-// import { Bar, BarChart as RechartsBarChart, CartesianGrid, XAxis, YAxis, Line, LineChart as RechartsLineChart, ResponsiveContainer } from 'recharts';
-// import type { ChartConfig } from '@/components/ui/chart';
-// import { useEffect, useState } from 'react';
+import { useMemo } from 'react';
+import { format } from 'date-fns';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Line,
+  LineChart,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from '@/components/ui/chart';
+import type { LocalHistoryEntry } from '@/lib/local-history';
 
-// const moodData = [
-//   { date: 'Mon', moodLevel: 7 },
-//   { date: 'Tue', moodLevel: 6 },
-//   { date: 'Wed', moodLevel: 8 },
-//   { date: 'Thu', moodLevel: 7 },
-//   { date: 'Fri', moodLevel: 9 },
-//   { date: 'Sat', moodLevel: 8 },
-//   { date: 'Sun', moodLevel: 7 },
-// ];
+interface ProgressVisualizationProps {
+  entries: LocalHistoryEntry[];
+}
 
-// const symptomSeverityData = [
-//   { month: 'Jan', severity: 8 },
-//   { month: 'Feb', severity: 7 },
-//   { month: 'Mar', severity: 6 },
-//   { month: 'Apr', severity: 5 },
-//   { month: 'May', severity: 4 },
-//   { month: 'Jun', severity: 3 },
-// ];
+const severityConfig = {
+  severity: {
+    label: 'Severity',
+    color: 'hsl(var(--chart-1))',
+  },
+} satisfies ChartConfig;
 
-// const moodChartConfig = {
-//   moodLevel: {
-//     label: 'Mood Level (1-10)',
-//     color: 'hsl(var(--chart-1))',
-//   },
-// } satisfies ChartConfig;
+const urgencyConfig = {
+  count: {
+    label: 'Checks',
+    color: 'hsl(var(--chart-1))',
+  },
+} satisfies ChartConfig;
 
-// const symptomChartConfig = {
-//   severity: {
-//     label: 'Symptom Severity (1-10)',
-//     color: 'hsl(var(--chart-2))',
-//   },
-// } satisfies ChartConfig;
+export function ProgressVisualization({ entries }: ProgressVisualizationProps) {
+  const severityData = useMemo(() => {
+    return entries
+      .filter((entry) => typeof entry.severity === 'number')
+      .slice(0, 12)
+      .reverse()
+      .map((entry) => ({
+        date: format(new Date(entry.createdAt), 'MMM d'),
+        severity: entry.severity as number,
+      }));
+  }, [entries]);
 
-export function ProgressVisualization() {
-  // const [isClient, setIsClient] = useState(false);
+  const urgencyData = useMemo(() => {
+    const counts = {
+      self_care: 0,
+      schedule_visit: 0,
+      urgent: 0,
+    };
+    entries.forEach((entry) => {
+      if (entry.urgencyLevel in counts) {
+        counts[entry.urgencyLevel] += 1;
+      }
+    });
+    return [
+      { label: 'Self care', count: counts.self_care },
+      { label: 'Visit', count: counts.schedule_visit },
+      { label: 'Urgent', count: counts.urgent },
+    ];
+  }, [entries]);
 
-  // useEffect(() => {
-  //   setIsClient(true);
-  // }, []);
+  if (entries.length === 0) return null;
 
-  // if (!isClient) {
-  //   return (
-  //     <div className="space-y-6">
-  //       <Card className="shadow-lg">
-  //         <CardHeader>
-  //           <CardTitle className="text-xl font-semibold">Loading Charts...</CardTitle>
-  //         </CardHeader>
-  //         <CardContent>
-  //           <p className="text-muted-foreground">Please wait while the charts are being prepared.</p>
-  //         </CardContent>
-  //       </Card>
-  //     </div>
-  //   );
-  // }
-  
   return (
-    // <div className="space-y-8 py-4">
-    //   <Card className="shadow-lg">
-    //     <CardHeader>
-    //       <CardTitle className="text-xl font-semibold flex items-center">
-    //         <Smile className="mr-2 h-6 w-6 text-primary" /> Weekly Mood Tracker
-    //       </CardTitle>
-    //       <CardDescription>Visualize your mood levels over the past week. (Mock Data)</CardDescription>
-    //     </CardHeader>
-    //     <CardContent>
-    //       <ChartContainer config={moodChartConfig} className="h-[300px] w-full">
-    //         <RechartsBarChart accessibilityLayer data={moodData}>
-    //           <CartesianGrid vertical={false} />
-    //           <XAxis
-    //             dataKey="date"
-    //             tickLine={false}
-    //             tickMargin={10}
-    //             axisLine={false}
-    //             tickFormatter={(value) => value.slice(0, 3)}
-    //           />
-    //           <YAxis domain={[0, 10]} />
-    //           <ChartTooltip content={<ChartTooltipContent />} />
-    //           <ChartLegend content={<ChartLegendContent />} />
-    //           <Bar dataKey="moodLevel" fill="var(--color-moodLevel)" radius={4} />
-    //         </RechartsBarChart>
-    //       </ChartContainer>
-    //     </CardContent>
-    //   </Card>
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <Card className="border shadow-sm">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-semibold">Severity over time</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {severityData.length > 0 ? (
+            <ChartContainer config={severityConfig} className="h-[200px] w-full">
+              <LineChart data={severityData} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+                <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                <XAxis dataKey="date" tickLine={false} axisLine={false} fontSize={12} />
+                <YAxis domain={[0, 10]} tickLine={false} axisLine={false} fontSize={12} />
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <Line
+                  type="monotone"
+                  dataKey="severity"
+                  stroke="var(--color-severity)"
+                  strokeWidth={2.5}
+                  dot={{ r: 3.5, fill: 'var(--color-severity)' }}
+                />
+              </LineChart>
+            </ChartContainer>
+          ) : (
+            <p className="py-12 text-center text-xs text-muted-foreground">
+              Severity scores will appear here after your checks.
+            </p>
+          )}
+        </CardContent>
+      </Card>
 
-    //   <Card className="shadow-lg">
-    //     <CardHeader>
-    //       <CardTitle className="text-xl font-semibold flex items-center">
-    //         <TrendingUp className="mr-2 h-6 w-6 text-primary" /> Symptom Severity Over Time
-    //       </CardTitle>
-    //       <CardDescription>Track changes in symptom severity over the months. (Mock Data)</CardDescription>
-    //     </CardHeader>
-    //     <CardContent>
-    //       <ChartContainer config={symptomChartConfig} className="h-[300px] w-full">
-    //         <RechartsLineChart accessibilityLayer data={symptomSeverityData} margin={{ left: 12, right: 12 }}>
-    //           <CartesianGrid vertical={false} />
-    //           <XAxis
-    //             dataKey="month"
-    //             tickLine={false}
-    //             axisLine={false}
-    //             tickMargin={8}
-    //             tickFormatter={(value) => value.slice(0, 3)}
-    //           />
-    //           <YAxis domain={[0, 10]} />
-    //           <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="line" />} />
-    //           <ChartLegend content={<ChartLegendContent />} />
-    //           <Line
-    //             dataKey="severity"
-    //             type="monotone"
-    //             stroke="var(--color-severity)"
-    //             strokeWidth={3}
-    //             dot={{
-    //               fill: "var(--color-severity)",
-    //             }}
-    //             activeDot={{
-    //               r: 6,
-    //             }}
-    //           />
-    //         </RechartsLineChart>
-    //       </ChartContainer>
-    //     </CardContent>
-    //   </Card>
-    // </div>
-    <div>
-      {/* Content will be handled by PastAnalysesDisplay */}
+      <Card className="border shadow-sm">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-semibold">Care level breakdown</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ChartContainer config={urgencyConfig} className="h-[200px] w-full">
+            <BarChart data={urgencyData} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+              <CartesianGrid vertical={false} strokeDasharray="3 3" />
+              <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} />
+              <YAxis allowDecimals={false} tickLine={false} axisLine={false} fontSize={12} />
+              <ChartTooltip content={<ChartTooltipContent />} />
+              <Bar dataKey="count" fill="var(--color-count)" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ChartContainer>
+        </CardContent>
+      </Card>
     </div>
   );
 }
